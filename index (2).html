@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Relationship Scout</title>
+<style>
+  :root{
+    --bg:#0f0f0f;
+    --purple:#7b2cbf;
+    --purple-light:#9d4edd;
+    --pink:#ff4d6d;
+    --blue:#3a86ff;
+    --red:#ef233c;
+    --yellow:#ffca3a;
+    --text:#f5f5f5;
+    --text-dim:#b8b8b8;
+    --card-bg:rgba(255,255,255,0.06);
+    --card-border:rgba(255,255,255,0.12);
+  }
+
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+
+  html,body{
+    margin:0; padding:0; height:100%;
+    background:
+      radial-gradient(circle at 15% 15%, rgba(123,44,191,0.35), transparent 45%),
+      radial-gradient(circle at 85% 85%, rgba(255,77,109,0.28), transparent 45%),
+      var(--bg);
+    background-attachment:fixed;
+    color:var(--text);
+    font-family:'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+    overflow-x:hidden;
+  }
+
+  #app{
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+
+  .screen{
+    width:100%;
+    max-width:520px;
+    display:none;
+    flex-direction:column;
+    align-items:center;
+    animation:fadeIn .5s ease;
+  }
+  .screen.active{display:flex;}
+
+  @keyframes fadeIn{
+    from{opacity:0; transform:translateY(14px);}
+    to{opacity:1; transform:translateY(0);}
+  }
+
+  /* ---------- HOME SCREEN ---------- */
+  .logo-wrap{
+    text-align:center;
+    margin-bottom:36px;
+  }
+  .logo-icon{
+    font-size:52px;
+    margin-bottom:8px;
+    filter:drop-shadow(0 0 18px rgba(255,77,109,0.5));
+  }
+  h1.title{
+    font-size:36px;
+    margin:0;
+    font-weight:800;
+    background:linear-gradient(90deg, var(--purple-light), var(--pink));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    letter-spacing:0.5px;
+  }
+  .subtitle{
+    color:var(--text-dim);
+    font-size:14px;
+    margin-top:8px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+  }
+
+  .cat-grid{
+    width:100%;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:14px;
+    margin-bottom:16px;
+  }
+
+  .cat-btn{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    padding:22px 10px;
+    border-radius:20px;
+    border:1px solid var(--card-border);
+    background:var(--card-bg);
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    color:var(--text);
+    font-size:15px;
+    font-weight:600;
+    cursor:pointer;
+    transition:transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+    text-align:center;
+  }
+  .cat-btn .emoji{font-size:28px;}
+  .cat-btn:hover{
+    transform:translateY(-4px) scale(1.02);
+    box-shadow:0 10px 30px rgba(123,44,191,0.35);
+    border-color:rgba(255,255,255,0.3);
+  }
+  .cat-btn:active{transform:translateY(-1px) scale(0.98);}
+
+  .cat-btn.full-width{grid-column:1 / -1;}
+
+  .random-btn{
+    width:100%;
+    margin-top:6px;
+    padding:16px;
+    border-radius:20px;
+    border:none;
+    cursor:pointer;
+    font-size:16px;
+    font-weight:700;
+    color:#fff;
+    background:linear-gradient(90deg, var(--purple), var(--pink));
+    box-shadow:0 8px 24px rgba(255,77,109,0.35);
+    transition:transform .2s ease, box-shadow .2s ease;
+  }
+  .random-btn:hover{transform:translateY(-3px); box-shadow:0 12px 30px rgba(255,77,109,0.5);}
+  .random-btn:active{transform:translateY(0);}
+
+  /* ---------- GAME SCREEN ---------- */
+  .game-header{
+    width:100%;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:18px;
+  }
+  .cat-badge{
+    padding:8px 16px;
+    border-radius:999px;
+    font-size:13px;
+    font-weight:700;
+    background:var(--card-bg);
+    border:1px solid var(--card-border);
+    backdrop-filter:blur(10px);
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .back-btn{
+    background:none;
+    border:1px solid var(--card-border);
+    color:var(--text-dim);
+    padding:8px 14px;
+    border-radius:999px;
+    cursor:pointer;
+    font-size:13px;
+    transition:all .2s ease;
+  }
+  .back-btn:hover{
+    color:var(--text);
+    border-color:rgba(255,255,255,0.4);
+    background:rgba(255,255,255,0.05);
+  }
+
+  .timer-wrap{
+    width:100%;
+    margin-bottom:18px;
+  }
+  .timer-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:8px;
+  }
+  .timer-value{
+    font-size:22px;
+    font-weight:800;
+    font-variant-numeric:tabular-nums;
+    letter-spacing:1px;
+  }
+  .timer-value.warning{color:var(--pink);}
+  .progress-track{
+    width:100%;
+    height:8px;
+    border-radius:999px;
+    background:rgba(255,255,255,0.08);
+    overflow:hidden;
+  }
+  .progress-fill{
+    height:100%;
+    border-radius:999px;
+    background:linear-gradient(90deg, var(--purple-light), var(--pink));
+    transition:width 1s linear, background .4s ease;
+  }
+  .progress-fill.warning{
+    background:linear-gradient(90deg, var(--red), var(--pink));
+  }
+
+  .card-stage{
+    position:relative;
+    width:100%;
+    min-height:320px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    perspective:1000px;
+    touch-action:pan-y;
+  }
+
+  .card{
+    width:100%;
+    min-height:320px;
+    border-radius:28px;
+    border:1px solid var(--card-border);
+    background:var(--card-bg);
+    backdrop-filter:blur(20px);
+    -webkit-backdrop-filter:blur(20px);
+    box-shadow:0 20px 50px rgba(0,0,0,0.45);
+    padding:32px 28px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    position:relative;
+    animation:cardIn .45s cubic-bezier(.2,.8,.3,1);
+  }
+
+  @keyframes cardIn{
+    from{opacity:0; transform:translateX(60px) scale(.96);}
+    to{opacity:1; transform:translateX(0) scale(1);}
+  }
+  .card.leaving{
+    animation:cardOut .35s ease forwards;
+  }
+  @keyframes cardOut{
+    to{opacity:0; transform:translateX(-70px) scale(.94);}
+  }
+
+  .card-number{
+    position:absolute;
+    top:20px;
+    left:24px;
+    font-size:12px;
+    color:var(--text-dim);
+    letter-spacing:1px;
+  }
+
+  .card-emoji{
+    font-size:34px;
+    margin-bottom:16px;
+  }
+
+  .question-text{
+    font-size:22px;
+    font-weight:600;
+    line-height:1.5;
+  }
+
+  .time-up-badge{
+    position:absolute;
+    bottom:22px;
+    left:50%;
+    transform:translateX(-50%);
+    background:rgba(255,77,109,0.15);
+    border:1px solid rgba(255,77,109,0.4);
+    color:var(--pink);
+    padding:8px 16px;
+    border-radius:999px;
+    font-size:13px;
+    font-weight:700;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .3s ease;
+  }
+  .time-up-badge.show{opacity:1;}
+
+  .controls{
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    margin-top:22px;
+  }
+  .controls-row{
+    display:flex;
+    gap:12px;
+  }
+
+  .btn{
+    flex:1;
+    border:none;
+    border-radius:16px;
+    padding:15px 10px;
+    font-size:15px;
+    font-weight:700;
+    cursor:pointer;
+    transition:transform .2s ease, box-shadow .2s ease, opacity .2s ease;
+    color:#fff;
+  }
+  .btn:active{transform:scale(0.96);}
+
+  .btn-secondary{
+    background:var(--card-bg);
+    border:1px solid var(--card-border);
+    color:var(--text);
+    backdrop-filter:blur(10px);
+  }
+  .btn-secondary:hover{border-color:rgba(255,255,255,0.35); background:rgba(255,255,255,0.1);}
+
+  .btn-primary{
+    background:linear-gradient(90deg, var(--purple), var(--pink));
+    box-shadow:0 8px 22px rgba(255,77,109,0.3);
+  }
+  .btn-primary:hover{box-shadow:0 10px 28px rgba(255,77,109,0.45);}
+
+  .hint{
+    text-align:center;
+    color:var(--text-dim);
+    font-size:12px;
+    margin-top:10px;
+    letter-spacing:0.3px;
+  }
+
+  @media (max-width:420px){
+    h1.title{font-size:30px;}
+    .question-text{font-size:19px;}
+    .card{padding:26px 20px; min-height:280px;}
+    .cat-btn{padding:18px 8px; font-size:14px;}
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- HOME SCREEN -->
+  <div class="screen active" id="homeScreen">
+    <div class="logo-wrap">
+      <div class="logo-icon">🧭</div>
+      <h1 class="title">Relationship Scout</h1>
+      <div class="subtitle">Карточки для настоящих разговоров</div>
+    </div>
+
+    <div class="cat-grid">
+      <button class="cat-btn" data-cat="intro">
+        <span class="emoji">🟣</span>
+        <span>Знакомство</span>
+      </button>
+      <button class="cat-btn" data-cat="friendship">
+        <span class="emoji">🔵</span>
+        <span>Дружба</span>
+      </button>
+      <button class="cat-btn" data-cat="relationship">
+        <span class="emoji">🔴</span>
+        <span>Отношения</span>
+      </button>
+      <button class="cat-btn" data-cat="deep">
+        <span class="emoji">🟡</span>
+        <span>Глубокие вопросы</span>
+      </button>
+      <button class="cat-btn full-width" data-cat="flirt">
+        <span class="emoji">💗</span>
+        <span>Флирт</span>
+      </button>
+    </div>
+
+    <button class="random-btn" id="randomBtn">🎲 Случайная категория</button>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div class="screen" id="gameScreen">
+    <div class="game-header">
+      <div class="cat-badge" id="catBadge">🟣 Знакомство</div>
+      <button class="back-btn" id="backBtn">← В меню</button>
+    </div>
+
+    <div class="timer-wrap">
+      <div class="timer-top">
+        <div class="timer-value" id="timerValue">5:00</div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <div class="card-stage">
+      <div class="card" id="card">
+        <div class="card-number" id="cardNumber">1</div>
+        <div class="card-emoji" id="cardEmoji">🟣</div>
+        <div class="question-text" id="questionText">Загрузка...</div>
+        <div class="time-up-badge" id="timeUpBadge">Время вышло ⏳</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="controls-row">
+        <button class="btn btn-secondary" id="extendBtn">⏱ +2 минуты</button>
+        <button class="btn btn-primary" id="nextBtn">Следующий вопрос →</button>
+      </div>
+    </div>
+
+    <div class="hint">Свайпни карточку влево, чтобы перейти к следующему вопросу</div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- QUESTION DATA ---------------- */
+  const categories = {
+    intro: {
+      name: "Знакомство",
+      emoji: "🟣",
+      questions: [
+        "Как ты обычно проводишь выходные?",
+        "Какое место в мире тебе хотелось бы посетить больше всего?",
+        "Какая музыка поднимает тебе настроение?",
+        "Что ты любишь готовить или есть больше всего?",
+        "Какой фильм ты можешь пересматривать бесконечно?",
+        "Чем ты увлекался в детстве?",
+        "Какая твоя любимая книга и почему?",
+        "Ты сова или жаворонок?",
+        "Какое у тебя любимое время года?",
+        "Что тебя больше всего удивляет в людях?",
+        "Какое хобби ты всегда хотел попробовать?",
+        "Кем ты мечтал стать в детстве?",
+        "Какая последняя вещь, которая тебя рассмешила?",
+        "Ты больше любишь горы или море?",
+        "Какой твой любимый способ отдыха после тяжёлого дня?",
+        "Есть ли у тебя домашнее животное? Расскажи о нём.",
+        "Какая твоя самая яркая черта характера?",
+        "Что ты обычно делаешь по утрам?",
+        "Какая страна тебя больше всего вдохновляет?",
+        "Что для тебя значит «хороший день»?",
+        "Какую суперспособность ты бы выбрал?",
+        "Любишь ли ты путешествовать в одиночку или компанией?",
+        "Какое блюдо ты готовишь лучше всего?",
+        "Чем ты гордишься в своей жизни?",
+        "Какая твоя любимая цитата или фраза?"
+      ]
+    },
+    friendship: {
+      name: "Дружба",
+      emoji: "🔵",
+      questions: [
+        "Каким должен быть настоящий друг?",
+        "Расскажи о своей самой крепкой дружбе.",
+        "Что ты ценишь в друзьях больше всего?",
+        "Была ли у тебя ситуация, когда друг тебя удивил?",
+        "Как ты поддерживаешь друзей в трудные моменты?",
+        "Легко ли тебе заводить новых друзей?",
+        "Какой самый безумный поступок ты совершал ради друга?",
+        "Что для тебя недопустимо в дружбе?",
+        "Есть ли у тебя друг детства? Расскажи о нём.",
+        "Какую традицию у тебя есть с друзьями?",
+        "Как ты понимаешь, что можешь доверять человеку?",
+        "Какое совместное приключение с друзьями ты запомнил больше всего?",
+        "Как ты реагируешь, если друг тебя подвёл?",
+        "Что ты готов простить другу?",
+        "Умеешь ли ты хранить секреты?",
+        "Как ты выражаешь заботу о друзьях?",
+        "Есть ли у тебя друг, который живёт далеко? Как поддерживаете связь?",
+        "Что тебя раздражает в общении с людьми?",
+        "Какую роль ты обычно играешь в компании друзей?",
+        "Что ты думаешь о дружбе между мужчиной и женщиной?",
+        "Помогал ли тебе кто-то из друзей изменить взгляд на жизнь?",
+        "Какой совет от друга запомнился тебе на всю жизнь?",
+        "Готов ли ты бросить всё, чтобы помочь другу?",
+        "Как ты выбираешь, с кем дружить?",
+        "Что делает вечер с друзьями идеальным?"
+      ]
+    },
+    relationship: {
+      name: "Отношения",
+      emoji: "🔴",
+      questions: [
+        "Что для тебя самое важное в отношениях?",
+        "Как ты понимаешь, что влюблён?",
+        "Что такое доверие в отношениях для тебя?",
+        "Какой твой язык любви?",
+        "Как ты справляешься с конфликтами в паре?",
+        "Что бы ты выбрал: любовь или деньги?",
+        "Какой твой идеальный день с партнёром?",
+        "Что для тебя романтика?",
+        "Как часто нужно говорить «я люблю тебя»?",
+        "Какие качества ты ценишь в партнёре больше всего?",
+        "Что для тебя значит верность?",
+        "Как ты представляешь совместное будущее?",
+        "Что бы ты никогда не простил партнёру?",
+        "Как ты проявляешь заботу о любимом человеке?",
+        "Важны ли тебе совместные путешествия в отношениях?",
+        "Как ты относишься к личному пространству в паре?",
+        "Что для тебя является признаком крепких отношений?",
+        "Как ты думаешь, нужно ли ругаться в отношениях?",
+        "Что тебя больше всего пугает в отношениях?",
+        "Какой поступок партнёра тронул бы тебя до глубины души?",
+        "Как ты относишься к комплиментам?",
+        "Что для тебя важнее: страсть или стабильность?",
+        "Как ты поддерживаешь романтику спустя годы вместе?",
+        "Что бы ты хотел изменить в своих прошлых отношениях?",
+        "Каким ты видишь идеального партнёра для себя?"
+      ]
+    },
+    deep: {
+      name: "Глубокие вопросы",
+      emoji: "🟡",
+      questions: [
+        "Что для тебя смысл жизни?",
+        "Чего ты больше всего боишься?",
+        "Какой твой самый большой урок в жизни?",
+        "Что бы ты сказал себе десять лет назад?",
+        "О чём ты больше всего сожалеешь?",
+        "Что делает тебя по-настоящему счастливым?",
+        "Веришь ли ты в судьбу?",
+        "Что ты думаешь о смерти?",
+        "Какая твоя самая большая мечта?",
+        "Что ты изменил бы в мире, если бы мог?",
+        "Какой момент изменил твою жизнь навсегда?",
+        "Что для тебя значит быть свободным?",
+        "Как ты справляешься с одиночеством?",
+        "Что для тебя важнее: успех или гармония?",
+        "Какой твой самый большой страх в отношениях с людьми?",
+        "Что бы ты хотел, чтобы о тебе помнили?",
+        "Какая ценность для тебя незыблема?",
+        "Что тебя пугает больше — прошлое или будущее?",
+        "Как ты понимаешь прощение?",
+        "Что для тебя значит быть собой?",
+        "Веришь ли ты, что люди могут измениться?",
+        "Какой вопрос ты боишься задать себе?",
+        "Что помогает тебе не терять надежду?",
+        "Какая жизненная философия тебе близка?",
+        "Что бы ты сделал, если бы знал, что не потерпишь неудачу?"
+      ]
+    },
+    flirt: {
+      name: "Флирт",
+      emoji: "💗",
+      questions: [
+        "Что тебя больше всего привлекает во мне?",
+        "Какой комплимент тебе хотелось бы услышать прямо сейчас?",
+        "Веришь ли ты в любовь с первого взгляда?",
+        "Какое первое впечатление я на тебя произвёл(а)?",
+        "Что для тебя самое сексуальное в человеке?",
+        "Какой был бы наш идеальный первый поход на свидание?",
+        "Что бы ты хотел(а), чтобы я сделал(а) прямо сейчас?",
+        "Какая моя черта тебе нравится больше всего?",
+        "Считаешь ли ты, что между нами есть химия?",
+        "Какой твой самый смелый флирт в жизни?",
+        "Что ты почувствовал(а), когда впервые меня увидел(а)?",
+        "Как ты обычно даёшь понять, что кто-то тебе нравится?",
+        "Что для тебя более привлекательно: ум или внешность?",
+        "Какой комплимент ты бы хотел(а) мне сделать?",
+        "Мечтаешь ли ты о поцелуе под дождём?",
+        "Что тебя заводит в общении с человеком?",
+        "Какая твоя любимая часть флирта — переписка или личная встреча?",
+        "Что бы ты сделал(а), если бы я сейчас была(был) рядом?",
+        "Какой твой самый романтичный поступок ради того, кто нравится?",
+        "Что ты думаешь о объятиях без повода?",
+        "Нравится ли тебе, когда за тобой ухаживают?",
+        "Какая твоя любимая часть образа у партнёра?",
+        "Как ты обычно намекаешь, что хочешь провести время вдвоём?",
+        "Что бы ты хотел(а) прошептать мне на ухо?",
+        "Веришь ли ты, что искра между людьми чувствуется сразу?"
+      ]
+    }
+  };
+
+  const START_SECONDS = 5 * 60;
+
+  /* ---------------- STATE ---------------- */
+  let currentCatKey = null;
+  let pool = [];          // shuffled remaining questions for current category
+  let cardCount = 0;
+  let timeLeft = START_SECONDS;
+  let totalTime = START_SECONDS;
+  let timerInterval = null;
+
+  /* ---------------- DOM ---------------- */
+  const homeScreen = document.getElementById('homeScreen');
+  const gameScreen = document.getElementById('gameScreen');
+  const catBadge = document.getElementById('catBadge');
+  const timerValue = document.getElementById('timerValue');
+  const progressFill = document.getElementById('progressFill');
+  const card = document.getElementById('card');
+  const cardEmoji = document.getElementById('cardEmoji');
+  const cardNumber = document.getElementById('cardNumber');
+  const questionText = document.getElementById('questionText');
+  const timeUpBadge = document.getElementById('timeUpBadge');
+  const nextBtn = document.getElementById('nextBtn');
+  const extendBtn = document.getElementById('extendBtn');
+  const backBtn = document.getElementById('backBtn');
+  const randomBtn = document.getElementById('randomBtn');
+
+  /* ---------------- SOUND (Web Audio, no assets) ---------------- */
+  let audioCtx = null;
+  function playClickSound(){
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(720, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(340, audioCtx.currentTime + 0.09);
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.13);
+    }catch(e){ /* audio not available, ignore */ }
+  }
+
+  /* ---------------- UTIL ---------------- */
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i = a.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function formatTime(sec){
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return m + ':' + String(s).padStart(2, '0');
+  }
+
+  /* ---------------- SCREEN NAV ---------------- */
+  function showHome(){
+    stopTimer();
+    gameScreen.classList.remove('active');
+    homeScreen.classList.add('active');
+  }
+
+  function showGame(catKey){
+    currentCatKey = catKey;
+    const cat = categories[catKey];
+    catBadge.textContent = cat.emoji + ' ' + cat.name;
+    cardEmoji.textContent = cat.emoji;
+    pool = shuffle(cat.questions);
+    cardCount = 0;
+    homeScreen.classList.remove('active');
+    gameScreen.classList.add('active');
+    loadNextQuestion(false);
+  }
+
+  /* ---------------- QUESTION FLOW ---------------- */
+  function loadNextQuestion(animateOut){
+    if(pool.length === 0){
+      pool = shuffle(categories[currentCatKey].questions);
+    }
+    const q = pool.pop();
+    cardCount++;
+
+    const renderNew = () => {
+      questionText.textContent = q;
+      cardNumber.textContent = String(cardCount);
+      timeUpBadge.classList.remove('show');
+      card.classList.remove('leaving');
+      // restart entry animation
+      void card.offsetWidth;
+      card.style.animation = 'none';
+      void card.offsetWidth;
+      card.style.animation = '';
+      resetTimer();
+      playClickSound();
+    };
+
+    if(animateOut){
+      card.classList.add('leaving');
+      setTimeout(renderNew, 260);
+    }else{
+      renderNew();
+    }
+  }
+
+  /* ---------------- TIMER ---------------- */
+  function updateTimerUI(){
+    timerValue.textContent = formatTime(timeLeft);
+    const pct = Math.max(0, Math.min(100, (timeLeft / totalTime) * 100));
+    progressFill.style.width = pct + '%';
+
+    const warning = timeLeft <= 30;
+    timerValue.classList.toggle('warning', warning);
+    progressFill.classList.toggle('warning', warning);
+  }
+
+  function startTimer(){
+    stopTimer();
+    timerInterval = setInterval(() => {
+      timeLeft--;
+      if(timeLeft <= 0){
+        timeLeft = 0;
+        updateTimerUI();
+        stopTimer();
+        timeUpBadge.classList.add('show');
+        return;
+      }
+      updateTimerUI();
+    }, 1000);
+  }
+
+  function stopTimer(){
+    if(timerInterval){
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+  }
+
+  function resetTimer(){
+    timeLeft = START_SECONDS;
+    totalTime = START_SECONDS;
+    updateTimerUI();
+    startTimer();
+  }
+
+  function extendTimer(){
+    timeLeft += 120;
+    totalTime += 120;
+    timeUpBadge.classList.remove('show');
+    updateTimerUI();
+    if(!timerInterval){
+      startTimer();
+    }
+    playClickSound();
+  }
+
+  /* ---------------- SWIPE ---------------- */
+  let touchStartX = null;
+  let touchStartY = null;
+
+  function onTouchStart(e){
+    const t = e.changedTouches[0];
+    touchStartX = t.clientX;
+    touchStartY = t.clientY;
+  }
+
+  function onTouchEnd(e){
+    if(touchStartX === null) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStartX;
+    const dy = t.clientY - touchStartY;
+    touchStartX = null;
+    touchStartY = null;
+
+    if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && dx < 0){
+      loadNextQuestion(true);
+    }
+  }
+
+  /* ---------------- EVENTS ---------------- */
+  document.querySelectorAll('.cat-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      playClickSound();
+      showGame(btn.dataset.cat);
+    });
+  });
+
+  randomBtn.addEventListener('click', () => {
+    const keys = Object.keys(categories);
+    const randomKey = keys[Math.floor(Math.random() * keys.length)];
+    playClickSound();
+    showGame(randomKey);
+  });
+
+  nextBtn.addEventListener('click', () => loadNextQuestion(true));
+  extendBtn.addEventListener('click', extendTimer);
+  backBtn.addEventListener('click', showHome);
+
+  card.addEventListener('touchstart', onTouchStart, {passive:true});
+  card.addEventListener('touchend', onTouchEnd, {passive:true});
+
+  /* init progress bar full */
+  progressFill.style.width = '100%';
+})();
+</script>
+</body>
+</html>
